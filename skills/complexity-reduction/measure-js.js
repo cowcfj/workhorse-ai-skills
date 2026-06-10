@@ -23,33 +23,33 @@ function analyzeComplexity(content) {
   const functionRegex = /^(?:async\s+)?function\s+(\w+)/gm;
   // eslint-disable-next-line security/detect-unsafe-regex -- regex is bounded by line start anchor
   const arrowRegex = /^const\s+(\w+)\s*=\s*(?:async\s*)?\(/gm;
+
+  return [
+    ...collectComplexityMatches(content, functionRegex),
+    ...collectComplexityMatches(content, arrowRegex),
+  ];
+}
+
+function collectComplexityMatches(content, regex) {
   const results = [];
+  let match = regex.exec(content);
 
-  // Process function declarations
-  let match = functionRegex.exec(content);
   while (match !== null) {
-    const funcName = match[1];
-    const startIdx = match.index;
-    const result = extractComplexity(content, funcName, startIdx);
-    if (result) {
-      results.push(result);
-    }
-    match = functionRegex.exec(content);
-  }
-
-  // Process arrow functions
-  match = arrowRegex.exec(content);
-  while (match !== null) {
-    const funcName = match[1];
-    const startIdx = match.index;
-    const result = extractComplexity(content, funcName, startIdx);
-    if (result) {
-      results.push(result);
-    }
-    match = arrowRegex.exec(content);
+    appendComplexityResult(content, match, results);
+    match = regex.exec(content);
   }
 
   return results;
+}
+
+function appendComplexityResult(content, match, results) {
+  const result = extractComplexity(content, match[1], match.index);
+
+  if (!result) {
+    return;
+  }
+
+  results.push(result);
 }
 
 function extractComplexity(content, funcName, startIdx) {
@@ -110,50 +110,82 @@ function analyzeFile(filePath) {
   }
 }
 
-// eslint-disable-next-line complexity -- this is a CLI output function with intentional branching
 function printResults(results, filePath, options = {}) {
-  const { showAll = false, minComplexity = 5, showBreakdown = false } = options;
-
+  const printOptions = normalizePrintOptions(options);
   process.stdout.write(`\nComplexity Analysis: ${filePath}\n`);
   process.stdout.write(`${'='.repeat(70)}\n`);
 
-  const filtered = showAll ? results : results.filter(result => result.complexity >= minComplexity);
+  printFilteredResults(results, printOptions);
+  process.stdout.write(`\n${'='.repeat(70)}\n`);
+  printSummary(results, printOptions.minComplexity);
+}
+
+function normalizePrintOptions(options) {
+  const { showAll = false, minComplexity = 5, showBreakdown = false } = options;
+
+  return { showAll, minComplexity, showBreakdown };
+}
+
+function printFilteredResults(results, options) {
+  const filtered = options.showAll
+    ? results
+    : results.filter(result => result.complexity >= options.minComplexity);
 
   if (filtered.length === 0) {
     process.stdout.write('No functions found with complexity >= 5\n');
-  } else {
-    for (const result of filtered) {
-      process.stdout.write(
-        `Line ${result.line}: ${result.name} - complexity ${result.complexity}\n`
-      );
-      if (showBreakdown && Object.keys(result.breakdown).length > 0) {
-        const breakdownString = Object.entries(result.breakdown)
-          .map(([key, value]) => `${key}:${value}`)
-          .join(', ');
-        process.stdout.write(`  └─ [${breakdownString}]\n`);
-      }
-    }
+    return;
   }
 
-  process.stdout.write(`\n${'='.repeat(70)}\n`);
+  for (const result of filtered) {
+    printResult(result, options.showBreakdown);
+  }
+}
 
-  if (results.length > 0) {
-    const avgComplexity =
-      results.reduce((sum, result) => sum + result.complexity, 0) / results.length;
-    const highComplexityCount = results.filter(result => result.complexity >= minComplexity).length;
+function printResult(result, showBreakdown) {
+  process.stdout.write(`Line ${result.line}: ${result.name} - complexity ${result.complexity}\n`);
 
-    process.stdout.write(`Total functions: ${results.length}\n`);
-    process.stdout.write(`Average complexity: ${avgComplexity.toFixed(2)}\n`);
-    process.stdout.write(`Functions with complexity >= ${minComplexity}: ${highComplexityCount}\n`);
+  const breakdownString = formatBreakdown(result.breakdown, showBreakdown);
+  if (!breakdownString) {
+    return;
+  }
 
-    if (avgComplexity >= 4.0) {
-      process.stdout.write(
-        `\n⚠️  Average complexity (${avgComplexity.toFixed(2)}) exceeds recommended threshold (4.0)\n`
-      );
-    }
-  } else {
+  process.stdout.write(`  └─ [${breakdownString}]\n`);
+}
+
+function formatBreakdown(breakdown, showBreakdown) {
+  if (!showBreakdown || Object.keys(breakdown).length === 0) {
+    return '';
+  }
+
+  return Object.entries(breakdown)
+    .map(([key, value]) => `${key}:${value}`)
+    .join(', ');
+}
+
+function printSummary(results, minComplexity) {
+  if (results.length === 0) {
     process.stdout.write('No functions found in file\n');
+    return;
   }
+
+  const avgComplexity =
+    results.reduce((sum, result) => sum + result.complexity, 0) / results.length;
+  const highComplexityCount = results.filter(result => result.complexity >= minComplexity).length;
+
+  process.stdout.write(`Total functions: ${results.length}\n`);
+  process.stdout.write(`Average complexity: ${avgComplexity.toFixed(2)}\n`);
+  process.stdout.write(`Functions with complexity >= ${minComplexity}: ${highComplexityCount}\n`);
+  printAverageWarning(avgComplexity);
+}
+
+function printAverageWarning(avgComplexity) {
+  if (avgComplexity < 4.0) {
+    return;
+  }
+
+  process.stdout.write(
+    `\n⚠️  Average complexity (${avgComplexity.toFixed(2)}) exceeds recommended threshold (4.0)\n`
+  );
 }
 
 // CLI
