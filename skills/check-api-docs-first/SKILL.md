@@ -1,71 +1,87 @@
 ---
 name: check-api-docs-first
-description: 強制 AI 在開發前主動查閱外部 API 與框架的最新官方文件，避免依賴過時的訓練記憶。
+description: Check up-to-date official documentation and project-pinned versions before writing code that integrates third-party APIs, SDKs, or frameworks, avoiding outdated training memory and hallucinated methods. Trigger when integrating a new library or API, modifying API-dependent code, upgrading or debugging deprecated calls, or whenever uncertain about parameters, syntax, or constraints.
 license: MIT
 metadata:
   author: cow chan
   repository: https://github.com/cowcfj/workhorse-ai-skills
 ---
 
-# 📖 Check API Docs First (主動查閱最新文檔)
+# 📖 Check API Docs First（開發前查閱官方文件）
 
 ## 📌 為什麼需要這個技能？
-AI 的訓練資料可能過時，尤其在面對快速迭代的 API（如 Notion API, Chrome Extension MV3, Next.js, React 等）時，憑藉記憶寫出來的代碼很容易會報錯、使用廢棄的語法，或不符當前最佳實踐。本技能強制要求你在寫代碼前，**必須**透過已掛載的 MCP 工具（如 `context7` 官方文檔庫、`exa-code` 範例搜尋庫，或等效服務）獲取最新的官方文檔。
 
-## 🎯 觸發時機 (When to Use)
-當你遇到以下情況，請**立即**執行本技能的標準作業流程：
-1. 用戶要求**整合或使用**一個新的第三方函式庫或 API。
-2. 你需要**修改或擴充**現有依賴外部 API 的功能（例如 Notion API 的 Block 解析邏輯）。
-3. 你對某個 API 方法的具體參數、限制或最新寫法**不確定**時。
-4. 被專案的 `AGENTS.md` 或其他規則明確要求調用本技能時。
+AI 的訓練資料容易過時，面對快速迭代的外部 API 與框架（如 Notion API、Chrome Extension MV3、Next.js、React、Stripe、Cloudflare Workers 等），僅憑記憶撰寫程式碼常會產生已棄用語法、錯誤參數或不存在的方法。
+
+本技能要求在動手寫碼前，**先核對專案實際鎖定的版本，再查閱對應版本的官方文件或型別定義**。
+
+## 🎯 觸發與略過邊界
+
+### 應該觸發（When to Use）
+1. **新增整合**：首次在專案中使用第三方函式庫、SDK、REST/GraphQL API 或 CLI。
+2. **修改或擴充**：調整既有的外部 API 整合邏輯、改用新端點或新參數。
+3. **版本升級／除錯**：遇到棄用警告、型別錯誤、參數不符或跨大版本升級。
+4. **任何不確定時**：對某個 API 的參數名稱、回傳結構、限制或最佳實踐沒有百分之百把握。
+
+### 可直接略過（Skip Conditions）
+以下情況不需重複查閱外部文件，避免浪費查詢成本：
+- 用戶已在對話中貼出完整的官方文件或 API 規格。
+- 僅對專案內**既有且運作正常**的呼叫做局部重構（未更換 API、參數或版本）。
+- 僅使用基礎語言標準語法或專案內部自定義工具函式。
 
 ---
 
-## 🚀 標準作業流程 (SOP)
+## 🚀 標準作業流程（SOP）
 
-### 第一步：找出精確的 Library ID (Resolve Library ID)
-**嚴禁**自己猜測 ID。你必須先使用具備 API 文件庫搜尋能力的 MCP 工具（例如 Context7 `resolve-library-id` 或類似功能的 MCP 工具）查詢。
+### Step 1：先確認專案鎖定的版本（Version Pinning）
 
-**Action:**
-呼叫負責搜尋 Library ID 的 MCP 工具
-- 輸入你要查詢的技術棧或套件名稱 (例如: "Notion API", "Chrome Extensions", "stripe")
+查文件前，先看專案實際安裝的版本，避免套用新版 API 導致 breaking changes：
+- 檢查專案 manifest / lockfile（如 `package.json`、`pyproject.toml`、`Cargo.toml`、`go.mod`、`composer.json` 等）。
+- 若套件已安裝於本地（如 `node_modules/`、`site-packages/`），可直接核對其型別定義（`.d.ts`）或原始碼簽名作為 ground truth。
+- 若為新引入套件或無版本限制的遠端 REST API，才查閱最新穩定版官方文件。
+
+### Step 2：依優先順序查閱官方文件（Docs Lookup Ladder）
+
+依目前環境可用工具由上往下選擇，**不要因缺少某個 MCP 就卡住任務**：
+
+1. **官方專屬文件工具／MCP**（若有掛載，如平台官方文件 MCP）。
+2. **通用文件 MCP（例如 Context7）**：
+   - 先呼叫 library 搜尋工具（如 `resolve-library-id`）取得精確 ID，**禁止猜測 ID**。
+   - 再呼叫文件查詢工具（如 `query-docs`，實際名稱與參數以當前掛載工具的 schema 為準），傳入精確 ID、具體單一主題的查詢，以及 Step 1 確認的 `version`（若工具支援）。
+   - 查詢要聚焦具體概念（如 `"creating a block"`、`"service worker message passing"`），避免傳入 `"all"` 或 `"API"` 這類空泛詞。
+3. **Web Search / 官方文件頁抓取**：
+   - 若環境未掛載文件 MCP，或 MCP 查無冷門／私有套件，改用瀏覽或搜尋工具查閱官方文件（優先官方網站、`llms.txt`、官方 GitHub README / release notes）。
+4. **查無可用來源時停手**：
+   - 若無網路、無文件工具且本地無型別可查，停手向用戶說明受限原因，請用戶提供文件連結或貼上規格。
 
 > [!TIP]
-> **Fallback 機制 (找不到 ID 時)**  
-> 如果該工具回報找不到符合的 library ID（特別是冷門或私有的庫），請切換使用常規的 Web Search (例如 `search_web`) 搜尋官方文件，或請求用戶提供官方 API 文件的直接連結供你抓取。
+> **查詢上限**：單一概念最多嘗試 2–3 次不同關鍵字；若仍找不到，停止反覆查詢，直接向用戶回報找不到對應文件。
 
-### 第二步：獲取最新的官方文件 (Get Library Docs)
-根據上一步返回的 ID，精準獲取官方文件。
+### Step 3：（選用）查閱實際程式碼範例
 
-**Action:**
-呼叫負責獲取 Library Docs 的 MCP 工具（例如 Context7 `get-library-docs` 或等效工具）
-- 傳入第一步獲得的精確 ID (例如 `context7CompatibleLibraryID`)。
-- `topic`: 指定你需要查閱的具體主題 (例如: "creating a block", "authentication flow", "service worker message passing")。若主題太空泛（如 "all" 或 "API"），可能會消耗過多 Token 且抓不到重點。建議先查高階架構，再查具體端點。
-- 根據需要調整擷取的 tokens 數量（預設 5000 即可）。
+若官方文件對實際串接流程不夠清楚，可使用程式碼搜尋工具（如 `exa-code` 或等效搜尋工具）查詢真實用法範例。
 
-### 第三步：(選用) 尋找實際程式碼範例 (Get Code Context)
-如果官方文件不夠清晰，或者你想看 GitHub/Stack Overflow 上的實際用法。
+> [!IMPORTANT]
+> **權威性優先順序**：GitHub / Stack Overflow 範例常停留在舊版本，僅作結構參考。若範例與官方文件或本地型別定義衝突，**一律以 Step 1–2 的官方文件與實際安裝版本為準**。
 
-**Action:**
-呼叫負責提供 Web 程式碼上下文的 MCP 工具（例如 `exa-code` 的 `get_code_context_exa` 或等效 AI 搜尋工具）
-- 傳入具體的問題 (例如: "Notion API append block children example code", "Chrome MV3 service worker fetch intercept")。
+### Step 4：依據文件實作並杜絕幻覺
 
-### 第四步：閱讀並應用 (Read and Apply)
-1. 深入閱讀剛剛獲取到的最新文件與範例。
-2. 基於**文件中的規範**（而非你本身的訓練記憶）來設計或修改程式碼。
-3. **查無此法 (Hallucination Prevention)**：如果文件中完全找不到你要操作的方法或屬性，**絕對禁止自行發明**，必須明確回報給用戶：「在最新的官方文件中，找不到某某方法，是否拼寫有誤或已被棄用？」。
+1. 嚴格依照查閱到的文件與版本規範撰寫程式碼，覆蓋訓練記憶中的舊習慣。
+2. **查無此法（Hallucination Prevention）**：若官方文件與本地型別中完全找不到某個方法、參數或屬性，**絕對禁止自行編造**。必須明確回報用戶：「在 `<library>@<version>` 官方文件中找不到 `<method/option>`，請確認是否拼寫有誤、已棄用或屬於其他版本。」
+3. **可追溯性**：回覆或修改說明中，簡短標註所依據的套件與版本（例如「依據 `zod@3.23` 官方文件」）。
 
-### 第五步：知識沉澱 (Knowledge Annotation)
-如果你在查閱過程與實際開發中，發現了官方文件沒有寫清楚的**坑 (Gotchas)**、**版本差異**或**特殊最佳實踐**。
+### Step 5：（選用）記錄踩坑與版本差異
 
-**Action:**
-主動呼叫管理知識庫的 MCP 工具（例如 `add_observations` 寫入 Knowledge Graph 等機制）
-- 將這些「血淚教訓」記錄下來，讓未來的開發任務也能受惠。
+若在查閱與實作中發現文件未明寫的踩坑（gotchas）或版本差異：
+- 若環境掛載了知識庫／記憶 MCP（如 Knowledge Graph），可將重點沉澱其中。
+- 若無此類工具，直接在回覆中簡短提醒用戶即可，**不要嘗試呼叫不存在的 MCP 工具**。
 
 ---
 
-> [!WARNING]
-> **紅線禁令**：絕對不可以跳過查閱步驟，直接憑記憶撰寫第三方 API 的呼叫代碼！如果依賴的 Context7 MCP 伺服器沒有啟用，請要求用戶啟動或提供文件。如果官方文中沒有提及的方法，**寧可報錯也不准瞎猜**。
+## ⚠️ 紅線與環境邊界
+
+- **不憑記憶猜第三方 API**：未經核對不得直接寫出不確定的方法簽名或端點參數。
+- **不在任務中途擅自安裝 MCP**：若目前環境沒有掛載 Context7 等文件 MCP，直接走 Step 2 的降級路徑完成任務；僅可在回覆末尾附上一句非阻塞提醒（例如：「可選配 Context7 MCP 提升查閱效率，設定方式見同目錄 `INSTALL.md`」），不得擅自修改使用者的全域 Agent 設定檔。
 
 ---
 

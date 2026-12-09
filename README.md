@@ -8,7 +8,7 @@
 
 | Skill | 類別 | 說明 | 入口 |
 | :--- | :--- | :--- | :--- |
-| `check-api-docs-first` | Development | 強制 AI 在撰寫第三方 API / 框架整合程式碼前，先透過 MCP 查閱最新官方文件，避免幻覺與過時語法。 | [SKILL.md](./skills/check-api-docs-first/SKILL.md) |
+| `check-api-docs-first` | Development | 強制 AI 在撰寫第三方 API / 框架整合程式碼前，先核對專案版本並查閱官方文件，避免幻覺與過時語法（不強制依賴特定 MCP，可選配 Context7）。 | [SKILL.md](./skills/check-api-docs-first/SKILL.md) · [INSTALL.md](./skills/check-api-docs-first/INSTALL.md) |
 | `complexity-reduction` | Development | 測量驅動的程式碼複雜度重構工作流（Top-N 範圍控制、逐函數驗證、TDD 保護），附帶 JS/TS 測量腳本。 | [SKILL.md](./skills/complexity-reduction/SKILL.md) · [INSTALL.md](./skills/complexity-reduction/INSTALL.md) |
 | `general-transport-planner` | Life & Travel | 規劃及比較點對點交通路線（含大眾運輸、駕車、渡輪、跨境），以一致口徑核實時間、費用、轉乘與來源日期。 | [SKILL.md](./skills/general-transport-planner/SKILL.md) |
 
