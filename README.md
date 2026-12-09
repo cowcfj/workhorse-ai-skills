@@ -1,41 +1,48 @@
-# 🎸 Vibe Coding Skills
+# 🐎 Workhorse AI Skills（牛馬技能）
 
-A curated collection of high-quality, zero-hallucination tools and skills designed for modern AI Agents (like Claude Code, Antigravity, Cline, etc.) to enhance their capabilities, enforce best practices, and automate zero-dependency workflows.
+> Practical, general-purpose AI Agent skills by **cow chan** — covering software engineering, file & media organization, and everyday automation workflows.
 
-## 🌟 Featured Skills
+一組自製、實戰導向的通用 AI Agent 技能庫，相容 Antigravity、Claude Code、Cursor、Cline 等支援 `SKILL.md` 規範的現代 AI Agent。
 
-### 1. `check-api-docs-first`
-**Stop letting your AI guess outdated API signatures!**  
-This skill forces your agent to proactively fetch the *latest* official documentation via MCP (like `context7`) BEFORE writing a single line of integration code. 
+## 📦 Skills 目錄
 
-- **Zero Hallucination:** AI is strictly forbidden from inventing methods.
-- **Zero Dependency:** Uses native MCP tools rather than relying on external CLIs.
-- **Self-Learning:** Automatically annotates "Gotchas" to the Knowledge Graph so the AI gets smarter over time.
+| Skill | 類別 | 說明 | 入口 |
+| :--- | :--- | :--- | :--- |
+| `check-api-docs-first` | Development | 強制 AI 在撰寫第三方 API / 框架整合程式碼前，先透過 MCP 查閱最新官方文件，避免幻覺與過時語法。 | [SKILL.md](./skills/check-api-docs-first/SKILL.md) |
+| `complexity-reduction` | Development | 測量驅動的程式碼複雜度重構工作流（Top-N 範圍控制、逐函數驗證、TDD 保護），附帶 JS/TS 測量腳本。 | [SKILL.md](./skills/complexity-reduction/SKILL.md) · [INSTALL.md](./skills/complexity-reduction/INSTALL.md) |
 
-[👉 View Skill Details](./skills/check-api-docs-first/SKILL.md)
+## 🚀 安裝與使用
 
----
+### 方式一：透過 Skills CLI（推薦）
 
-## 🚀 How to Use These Skills
-
-### For Antigravity / Gemini Users
-You can install these skills globally into your AI's brain:
 ```bash
-# Clone the repository
-git clone https://github.com/YOUR_USERNAME/vibe-coding-skills.git
-
-# Copy the desired skill to your local AI skills directory
-cp -r vibe-coding-skills/skills/check-api-docs-first ~/.gemini/antigravity/skills/
+npx skills add cowcfj/workhorse-ai-skills
 ```
 
-### For Project-Specific Usage
-You can drop the `skills` folder directly into your project's `.agents` or `.cursor` directory to enforce rules specifically for that project.
+### 方式二：手動複製到本機技能目錄
 
----
+```bash
+# Clone 倉庫
+git clone https://github.com/cowcfj/workhorse-ai-skills.git
+
+# 安裝單一技能到全域目錄（依你使用的 Agent 選擇對應路徑）
+cp -r workhorse-ai-skills/skills/<skill-name> ~/.agents/skills/
+```
+
+### 方式三：專案專屬使用
+
+將需要的技能資料夾複製到專案內的 `.agents/skills/`（或該 Agent 支援的專案技能目錄）即可僅在單一專案生效。
+
+## 📐 收錄原則
+
+- **扁平目錄結構**：所有技能統一放在 `skills/<skill-name>/SKILL.md`，確保與各類 skill 安裝工具相容。
+- **開箱即用**：不硬編碼個人本機路徑或私人設定，讓任何人 clone 後都能直接使用。
+- **統一 Metadata**：每個 `SKILL.md` 的 YAML frontmatter 皆包含 `license` 與 `metadata`（`author`、`repository`），方便追蹤來源。
 
 ## 🤝 Contributing
-Found a bug, or have a cool new workflow to share?  
-Drop a PR! We love adding solid, vibe-enhancing skills to the collection.
+
+歡迎提出 Issue 或 Pull Request 分享改進建議或修補問題。
 
 ## 📄 License
-MIT License
+
+[MIT License](./LICENSE) — Copyright (c) cow chan

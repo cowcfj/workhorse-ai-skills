@@ -1,6 +1,10 @@
 ---
 name: check-api-docs-first
 description: 強制 AI 在開發前主動查閱外部 API 與框架的最新官方文件，避免依賴過時的訓練記憶。
+license: MIT
+metadata:
+  author: cow chan
+  repository: https://github.com/cowcfj/workhorse-ai-skills
 ---
 
 # 📖 Check API Docs First (主動查閱最新文檔)
@@ -62,3 +66,7 @@ AI 的訓練資料可能過時，尤其在面對快速迭代的 API（如 Notion
 
 > [!WARNING]
 > **紅線禁令**：絕對不可以跳過查閱步驟，直接憑記憶撰寫第三方 API 的呼叫代碼！如果依賴的 Context7 MCP 伺服器沒有啟用，請要求用戶啟動或提供文件。如果官方文中沒有提及的方法，**寧可報錯也不准瞎猜**。
+
+---
+
+> Part of [Workhorse AI Skills（牛馬技能）](https://github.com/cowcfj/workhorse-ai-skills) by cow chan.

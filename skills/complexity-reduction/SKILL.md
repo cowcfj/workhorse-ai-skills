@@ -1,6 +1,10 @@
 ---
 name: complexity-reduction
 description: Use when CodeScene, SonarQube, SonarLint, ESLint complexity, radon, gocyclo, or RuboCop Metrics reports high cyclomatic or cognitive complexity that needs scoped refactoring.
+license: MIT
+metadata:
+  author: cow chan
+  repository: https://github.com/cowcfj/workhorse-ai-skills
 ---
 
 # 複雜度降低技能
@@ -449,3 +453,7 @@ node <skill-path>/measure-js.js path/to/file.js --all --breakdown
 - 重構 Top-N 外的函數
 - 新增無關的改善
 - 在只需 Top-3 時重構整個檔案
+
+---
+
+> Part of [Workhorse AI Skills（牛馬技能）](https://github.com/cowcfj/workhorse-ai-skills) by cow chan.
