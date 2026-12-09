@@ -1,21 +1,23 @@
-# [起點]至[目的地]交通方案比較
+<!-- Translate all headings, column labels, and body text into the user's language before delivery. -->
 
-查詢日期：[YYYY-MM-DD]。比較口徑：[乘客／票種／單程或來回]。總時間[含／不含]候車、接駁步行與[報到／過關]；費用[包含／不包含]區內末段交通。
+# [Origin] to [Destination] Transport Comparison
 
-## [地區／口岸／方式分組]
+Lookup date: [YYYY-MM-DD]. Comparison basis: [passenger / fare type / one-way or round-trip]. Total time [includes / excludes] waiting, transfer walking, and [check-in / immigration] buffers; cost [includes / excludes] local last-mile transit.
 
-| 方案／主要路段 | 起點與到達點 | 總時間及包含項目 | 費用 | 轉乘次數 | 班次／服務時段 | 優點與限制 |
+## [Area / Checkpoint / Mode Group]
+
+| Option / Key Legs | Origin & Endpoint | Total Time & Scope | Cost | Transfers | Frequency / Hours | Pros & Constraints |
 |---|---|---|---:|---:|---|---|
-| [方案] | [起點→樞紐→終點] | [時間範圍；說明緩衝] | [貨幣、票種、金額] | [次數] | [班距／時段] | [注意事項] |
+| [Option] | [Origin -> Hub -> Endpoint] | [Time range; note buffers] | [Currency, fare type, amount] | [Count] | [Headway / hours] | [Key notes] |
 
-## 建議
+## Recommendations
 
-- 省時：[方案及理由]
-- 省錢：[方案及理由]
-- 少轉乘／其他偏好：[方案及理由]
+- **Fastest:** [Option and rationale]
+- **Cheapest:** [Option and rationale]
+- **Fewest transfers / other priority:** [Option and rationale]
 
-[時間、費用、服務班次的估算假設與重大不確定因素。]
+[Estimation assumptions and major uncertainties for time, cost, and schedules.]
 
 ## References
 
-[1]: [URL] "[來源標題]"
+[1]: [URL] "[Source Title]"

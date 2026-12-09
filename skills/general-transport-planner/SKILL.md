@@ -1,65 +1,78 @@
 ---
 name: general-transport-planner
-description: "規劃及比較點對點交通路線，涵蓋公共交通、步行、單車、駕車、的士、渡輪及跨境方案；用於查詢可行路線、時間、費用、轉乘、班次、無障礙或行李限制，並提供有來源與日期的比較表及建議。"
+description: "Plan and compare point-to-point transport routes across public transit, walking, cycling, driving, taxi/ride-hailing, ferry, and cross-border options. Use when comparing feasible routes, travel time, fares, transfers, service frequency, accessibility, or luggage constraints with sourced, dated comparisons and recommendations."
 license: MIT
 metadata:
   author: cow chan
   repository: https://github.com/cowcfj/workhorse-ai-skills
 ---
 
-# 通用交通規劃
+# General Transport Planner
 
-## 目標
+## Goal
 
-為指定起點至明確目的地找出主要可行方案，以一致口徑比較時間、費用、轉乘與服務頻率。區分來源確認的資料和自行估算，標示查詢日期及不確定因素。
+Identify the primary feasible transport options from a specified origin to a clear destination, and compare travel time, cost, transfers, and service frequency on a consistent basis. Clearly separate source-verified facts from estimates, and state the lookup date and key uncertainties.
 
-## 工作流程
+**Output language:** Always respond in the user's language, including table headers, labels, and recommendations.
 
-1. **界定行程。** 確認起點、終點、出發／抵達日期與時間、乘客票種、預算，以及行李、無障礙、夜間或少步行等限制。未指定時採成人單程及一般時段作初步比較，並說明假設；只有會改變建議的關鍵缺項才提問。
-2. **確認目的地層級。** 區分城市、行政區、交通樞紐、口岸和實際地址。目的地只給地區時，列出不同樞紐／口岸選項，不把到站時間說成到門時間。必要時分開列區內最後一段交通。
-3. **枚舉主要方案。** 比較可實際銜接的路線家族，納入使用者提出的方案；合併只差沿線上車點的重複組合。交代所列是主要可行方案，不宣稱列盡所有即時組合。
-4. **核實資料。** 優先查政府交通主管部門、交通營辦商、車站／口岸及官方行程規劃器。核對方向、上下車點、營運日、班距、首末班、票價、優惠、停駛／改道及口岸安排。動態資訊以查詢時可得最新資料為準；重要資料應開啟來源原頁，不只引用搜尋摘要。
-5. **估算完整旅程。** 分列行車／航程、候車、轉乘步行、報到／安檢／過關和最後步行時間，再給總時間範圍。來源未公布車程時標示為估算。每條方案使用一致的計時起點、終點及緩衝口徑。
-6. **計算費用。** 列每段與總費用，明確寫貨幣、成人／特惠、單程／來回、現金／交通卡、優惠條件及是否包括道路費、預約費、停車、行李費、跨境接駁或區內交通。優惠只有在資格與時限核實後才計入。動態或未核實價格用區間，不造精確值。
-7. **統一計轉乘。** 每次更換交通工具或路線服務計一次；鐵路線互換亦計一次。站內步行、出入閘或口岸步行不另計，但需說明長距離或站外步行。需要時分列「交通工具轉換」與「線路互換」。
-8. **比較和建議。** 依省時、省錢、少轉乘、可靠、夜間、行李／無障礙等實際需要推薦。只在同一終點與同一計時口徑下比較排序；說明即時路況、人流和班次如何影響結果。
-9. **交付前核對。** 檢查路線段銜接與方向、口岸和樞紐名稱、票價加總、轉乘計數、服務日期、總時間包含項目、來源與引用。短答案在聊天回覆；多方案詳細表格可交付 Markdown 報告。
+### When NOT to Use
+- Multi-day travel itineraries or sightseeing schedules.
+- Booking, purchasing, or modifying tickets on the user's behalf.
+- Live turn-by-turn navigation.
 
-## 資料與估算原則
+## Workflow
 
-- **公共交通：** 優先交通主管部門和營辦商時刻表、票價頁、路線頁及即時服務公告。班次列班距或首末班，注明星期／假日限制。
-- **道路及步行：** 地圖服務用於比較路線、距離及當時交通估時；實際時間會受路況、天氣、步行速度、道路封閉影響。步行方案需注意無障礙與行人路限制。
-- **跨境：** 把每個口岸視為獨立端點，逐一核實開放時間、旅客通關位置、過境方式（如一地兩檢／兩地兩檢、穿梭巴士、直通車、口岸接駁）和口岸兩側接駁，並核對邊境或口岸主管機關的最新公告；不得沿用過期口岸狀態。
-- **航空、鐵路長途、渡輪：** 區分車票／船票／機票時間和到站報到、安檢、候船／候機、轉碼頭或車站的緩衝。
-- **估算標示：** 分清公布車程、路線工具估時及自行加入的候車／步行／排隊緩衝；說明總時間是否含上述項目。不要以精確到分鐘的合計掩蓋變數。
-- **來源引用：** 關鍵票價、班次、站點、開放時間及服務規則就近附連結。列明查詢日期；來源未提供或不同來源互相矛盾時，保留範圍並說明原因。
+1. **Scope the trip.** Confirm origin, destination, departure or arrival date/time, passenger fare type, budget, and constraints (luggage, accessibility, late-night travel, minimal walking). If unspecified, default to an adult one-way trip during regular hours and state your assumptions; only ask clarifying questions when a missing detail would materially change the recommendation.
+2. **Verify destination granularity.** Distinguish between cities, districts, transit hubs, border checkpoints, and exact street addresses. When only a broad area is given, list distinct hub/checkpoint options rather than presenting station-arrival time as door-to-door time. Separate local last-mile transport when needed.
+3. **Enumerate primary options.** Compare genuinely connectable route families and include any option the user explicitly proposed. Merge duplicates that only differ by adjacent boarding stops along the same service. State that the list covers primary feasible options rather than every real-time permutation.
+4. **Verify facts from primary sources.** Prioritize government transport authorities, transit operators, stations/checkpoints, and official journey planners. Verify direction, boarding/alighting stops, operating days, headways, first/last departures, fares, discounts, disruptions/diversions, and border procedures. Use the latest available data for dynamic details, and open source pages rather than relying solely on search snippets.
+5. **Estimate end-to-end duration.** Break down in-vehicle/sailing time, waiting, transfer walking, check-in/security/immigration, and final walking before giving a total time range. Mark unpublished travel times as estimates. Apply the same timing boundaries and buffer assumptions across all options.
+6. **Calculate total cost.** List per-leg and total fares with currency, passenger category, one-way/round-trip basis, payment method (cash/transit card), discount eligibility, and whether tolls, booking fees, parking, luggage fees, cross-border shuttles, or local last-mile transit are included. Apply discounts only after verifying eligibility and validity windows. Use ranges for dynamic or unverified prices—never invent exact numbers.
+7. **Count transfers consistently.** Count every vehicle/mode change or service-line switch as 1 transfer (including rail-to-rail line transfers). Do not count in-station walking, fare gates, or border walkways as extra transfers, but note long or out-of-station walks. Split "mode changes" and "line transfers" if helpful.
+8. **Compare and recommend.** Tailor recommendations to practical goals (fastest, cheapest, fewest transfers, most reliable, late-night, luggage/accessibility). Rank only options that share the same endpoint and timing basis; explain how live traffic, crowds, or headways can shift the outcome.
+9. **Pre-delivery check.** Verify leg continuity and direction, hub/checkpoint names, fare arithmetic, transfer counts, operating days, what total time includes, and inline citations. Give concise answers in chat; deliver a structured Markdown report for complex multi-option comparisons.
 
-## 輸出格式
+## Data & Estimation Principles
 
-使用者要求比較時，預設表格如下，按任務調整欄位：
+- **Public transit:** Prioritize transport authorities and operator timetables, fare tables, route pages, and service alerts. Report headways or first/last departures and note weekday/weekend/holiday differences.
+- **Road & walking:** Use mapping services for route comparisons, distances, and live-traffic estimates; note sensitivity to traffic, weather, walking pace, and closures. Check accessibility and sidewalk constraints for walking legs.
+- **Cross-border:** Treat each border checkpoint as a distinct endpoint. Verify opening hours, passenger clearance location, crossing mode (e.g., co-located or separate immigration checkpoints, shuttle buses, through-trains, checkpoint feeders), and connections on both sides against official border/checkpoint notices. Never rely on outdated checkpoint status.
+- **Air, long-distance rail, and ferry:** Separate scheduled transit duration from check-in, security, boarding, and terminal/pier transfer buffers.
+- **Marking estimates:** Distinguish published travel times, routing-tool estimates, and added waiting/walking/queue buffers. State clearly what the total time covers, and avoid false precision (minute-exact totals that hide variance).
+- **Citations:** Place source links near key facts (fares, schedules, stops, operating hours, service rules) and state the lookup date. When sources are missing or conflicting, preserve a range and explain why.
+- **Fallback when live lookup fails:** If web access is unavailable or an official page cannot be fetched (e.g., SPA forms, anti-bot walls, or CAPTCHA), do not fabricate exact fares or headways. Mark affected fields as "unverified / live check required", link to the official lookup portal when known, and record the gap under uncertainties.
 
-| 方案／主要路段 | 起點與到達點 | 總時間及包含項目 | 費用 | 轉乘次數 | 班次／服務時段 | 優點與限制 |
+## Output Format
+
+When comparing options, use this default table (translate headers into the user's language and adjust columns as needed):
+
+| Option / Key Legs | Origin & Endpoint | Total Time & Scope | Cost | Transfers | Frequency / Hours | Pros & Constraints |
 |---|---|---|---:|---:|---|---|
 
-多口岸或多目的地時分組呈現。表後簡要給出不同目標下的建議。引用放在相關事實旁，並附查詢日期。詳盡報告使用 Markdown 文件並含 References；不另輸出用戶未要求的格式。
+Group rows by checkpoint, hub, or mode when comparing multiple endpoints. Follow the table with brief goal-based recommendations. Place citations near relevant facts with the lookup date. For detailed reports, output Markdown with a `References` section; do not add unrequested formats.
 
-## 多路線研究編排
+## Multi-Route Research Orchestration
 
-若有五條或以上互相獨立且各自需要搜尋／判斷的路線，採用「平行分派 → 單一彙整」兩階段編排：
-1. **逐條分派**：每條路線建立一個獨立研究單位（可用子代理平行處理），統一使用 `route_name`、`feasible`、`segments`、`time_total`、`fare_total`、`transfers`、`assumptions_and_uncertainties`、`sources` 等結構化欄位回報。
-2. **單一彙整**：由彙整階段統一整合各路線結果，產出同口徑比較表與建議。
-3. **職責分離**：父代理只負責拆分、彙整與品質檢查，不與子代理重複路線級研究；少量方案或純機械計算則直接處理。
+When comparing **5 or more** independent routes that each require live lookup and judgment, use a two-stage **parallel research → single synthesis** workflow:
 
-需要可複製的研究和彙整提示詞時，讀取 `references/route-research-prompts.md`。需要來源層級或估算細則時，讀取 `references/source-and-estimation.md`。建立詳細比較報告時，可複製 `templates/route-comparison.md`。
+1. **Dispatch per route:** Assign one independent research unit (e.g., parallel subagents) per route, returning the same structured fields: `route_name`, `endpoints`, `feasible`, `segments`, `time_total`, `fare_total`, `transfers`, `frequency_and_hours`, `assumptions_and_uncertainties`, and `sources`.
+2. **Single synthesis:** Consolidate all structured outputs in one synthesis step to produce a consistent comparison table and recommendations.
+3. **Separation of roles:** The parent agent handles decomposition, synthesis, and quality checks—do not duplicate route-level research already delegated to subagents. Handle fewer than 5 routes or purely mechanical calculations directly.
 
-## 常見錯誤
+## Reference Files
 
-- 混淆行政區、車站、口岸、碼頭、機場與最後目的地。
-- 只列車程，漏算候車、站外換乘、報到、過關或最後步行。
-- 把候車或通關估時描述成官方保證。
-- 未查票種、優惠資格和時間限制就扣減總費。
-- 混入未列明的區內交通或境外接駁費。
-- 把「途經某站」誤寫成該班次停靠；方向、服務日與首末班必須對應。
+- `references/source-and-estimation.md` — Source hierarchy, estimation rules, and transfer-counting conventions.
+- `references/route-research-prompts.md` — Copyable prompts for single-route verification, multi-route synthesis, and parent-agent decomposition.
+- `templates/route-comparison.md` — Markdown report template for detailed comparisons.
+
+## Common Pitfalls
+
+- Confusing administrative districts, stations, checkpoints, piers, airports, and final street addresses.
+- Listing only in-vehicle time while omitting waiting, out-of-station transfers, check-in, immigration, or last-mile walking.
+- Presenting waiting or border-clearance estimates as official guarantees.
+- Deducting discounts without verifying eligibility or validity windows.
+- Mixing unstated local transit or cross-border feeder fares into totals.
+- Assuming "passes through station X" means a specific service stops there; verify direction, operating days, and first/last departures.
 
 ---
 

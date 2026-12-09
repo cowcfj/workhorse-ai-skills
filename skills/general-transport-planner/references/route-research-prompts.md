@@ -1,65 +1,69 @@
-# 路線研究 Prompt 模板
+# Route Research Prompt Templates
 
-按任務複製並填入大括號欄位。若只比較少數路線，可直接用同一提示詞逐項查證；五條或以上且都需獨立研究時，依 `SKILL.md` 的「多路線研究編排」採用平行分派與單一彙整流程。
+Copy and fill in the `{placeholders}` for each task. For fewer than 5 routes, verify each option directly with the single-route prompt; for 5 or more independent routes requiring live lookup, follow the two-stage parallel-dispatch and single-synthesis workflow in `SKILL.md`.
 
-## 單一路線研究代理
+## Single-Route Research Agent
 
 ```text
-你負責獨立核實一條交通方案，不研究其他方案。
+You are responsible for independently verifying ONE transport option. Do not research other options.
 
-任務：由{起點}經{路線／轉乘樞紐}到{明確終點／口岸}。
-日期時間：{出發或抵達日期時間／未指定}
-票價口徑：{成人或乘客類別、單程／來回、現金／交通卡}
-特殊條件：{行李、無障礙、預算、最少步行等}
+Task: Travel from {origin} via {route / transfer hub} to {specific destination / checkpoint}.
+Date & time: {departure or arrival date/time, or unspecified}
+Fare basis: {adult or passenger category, one-way/round-trip, cash/transit card}
+Constraints: {luggage, accessibility, budget, minimal walking, etc.}
 
-請用官方或可靠來源查證並回報：
-1. 路線可行性；逐段列交通工具、方向、實際上下車點及轉乘位置。
-2. 每段公布或估算車程、班距／候車、營運日及服務時段；首末班適用時列出。
-3. 每段票價與總額；列明票種、支付方式、優惠資格／時限及未核實處。
-4. 轉乘次數，區分交通工具更換與線路互換；另記站外步行或長距離轉月台。
-5. 從{計時起點}至{計時終點}的總時間範圍，分列行車、候車／步行及必要的報到、安檢、過關緩衝。
-6. 重要限制與不確定因素，例如道路、天候、人流、口岸時間、假日服務或班次銜接。
-7. 查詢日期及可直接開啟的來源 URL；票價、班次、站點、運行規則各自提供相應來源。
+Verify from official or reliable primary sources and report:
+1. Feasibility; list each leg with transport mode, direction, exact boarding/alighting stops, and transfer points.
+2. Published or estimated duration per leg, headways/waiting time, operating days, service hours, and first/last departures where relevant.
+3. Per-leg and total fares; specify passenger type, payment method, discount eligibility/validity, and any unverified portions.
+4. Transfer count, distinguishing mode changes from line transfers; note out-of-station walks or long platform transfers.
+5. Total time range from {timing start} to {timing end}, breaking down in-vehicle time, waiting/walking, and necessary check-in/security/immigration buffers.
+6. Key constraints and uncertainties (traffic, weather, crowds, border hours, holiday schedules, timetable connections).
+7. Lookup date and directly accessible source URLs for fares, schedules, stops, and service rules.
 
-不得只依搜尋摘要推定未明細節；不得把估算寫成官方承諾。若無法核實或路線不可行，直接說明，不要補造數字。請只報告這條路線。
+Do not infer unstated details solely from search snippets, and do not present estimates as official guarantees. If live verification fails or the route is infeasible, state that explicitly—never fabricate numbers. Report only this route.
 
-輸出欄位：
+Output fields:
 - route_name:
+- endpoints: {origin -> key hub/checkpoint -> destination}
 - feasible:
-- segments: [逐段文字]
+- segments: [leg-by-leg text]
 - time_total:
 - fare_total:
 - transfers:
+- frequency_and_hours:
 - assumptions_and_uncertainties:
-- sources: [來源標題、URL、查詢日期]
+- sources: [source title, URL, lookup date]
 ```
 
-## 多路線比較彙整代理
+## Multi-Route Comparison Synthesis Agent
 
 ```text
-你負責彙整路線比較，只使用下列分項研究結果，不重新搜尋或加入未有來源支持的事實。
+You are responsible for synthesizing a route comparison using ONLY the structured route results below. Do not run new searches or introduce unsupported facts.
 
-用戶需求：{原始需求}
-統一口徑：乘客／票價={票種}；總時間={計時起訖}；費用={包含與排除項目}；轉乘={計數規則}。
-查詢日期：{日期}
-分項結果：
-{貼入結構化路線結果}
+User request: {original request}
+Output language: {user's language}
+Consistent basis: Passenger/fare = {fare basis}; Total time = {timing start to end}; Cost = {included/excluded items}; Transfers = {counting rule}.
+Lookup date: {date}
+Route results:
+{paste structured route results}
 
-請：
-1. 只保留端點明確、各段可銜接的方案；不可行或未核實項移至「未採用／待確認」。
-2. 統一時間、票種、費用與轉乘計法。缺項保留範圍或標示未知，不自行補值。
-3. 按口岸、交通方式或主要樞紐分組，製作比較表，列路線、總時間及包含項目、費用、轉乘、班次／時段、優缺點。
-4. 關鍵事實附近保留來源連結，標明查詢日期和估算假設。
-5. 分別推薦省時、省錢、少轉乘或用戶指定目標的方案；不強行給單一最佳方案。
-6. 說明涵蓋範圍為主要可行方案，不聲稱列盡每個即時組合。
+Instructions:
+1. Keep only options with clear endpoints and connectable legs; move infeasible or unverified options to an "Excluded / Needs Verification" section.
+2. Normalize time, passenger type, cost, and transfer counts. Keep ranges or mark unknown for missing fields—do not invent values.
+3. Group by checkpoint, transport mode, or primary hub, and build a comparison table with: Option / Key Legs, Origin & Endpoint, Total Time & Scope, Cost, Transfers, Frequency / Hours, and Pros & Constraints.
+4. Keep source links close to key facts, and state the lookup date and estimation assumptions.
+5. Recommend options by goal (fastest, cheapest, fewest transfers, or user-specified priorities); do not force a single "best" option.
+6. Note that the table covers primary feasible options rather than every real-time permutation.
 
-以繁體中文 Markdown 輸出。長報告附 References，短聊天回答用段落內來源連結。
+Output in Markdown in the user's language. Include a References section for full reports, or inline links for concise chat replies.
 ```
 
-## 父代理拆分研究
+## Parent-Agent Task Decomposition
 
 ```text
-將{起點}至{目的地}的主要交通方案分開核實。每個研究單位只負責一條明確路線，所有單位使用相同欄位：route_name、feasible、segments、time_total、fare_total、transfers、assumptions_and_uncertainties、sources。
+Verify the primary transport options from {origin} to {destination} independently. Assign one research unit per distinct route, and require every unit to return the same structured fields:
+route_name, endpoints, feasible, segments, time_total, fare_total, transfers, frequency_and_hours, assumptions_and_uncertainties, sources.
 
-納入用戶明確提出的方案，並依不同主要樞紐／交通方式選取非重複路線家族。不要把同一班服務的相鄰上車站拆作多項獨立路線。若五條或以上且每條都需獨立研究，採用「逐條分派 → 結構化結果 → 單一彙整」兩階段編排。父代理只做拆分、彙整與品質檢查，不重做路線級研究。
+Include any option explicitly proposed by the user, and select non-overlapping route families by primary hub/checkpoint or transport mode. Do not split adjacent boarding stops along the same service into separate routes. When 5 or more routes each require independent research, use a two-stage "dispatch per route -> structured outputs -> single synthesis" workflow. The parent agent handles decomposition, synthesis, and quality checks without repeating route-level research.
 ```
