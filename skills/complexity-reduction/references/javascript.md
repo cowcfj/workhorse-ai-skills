@@ -16,7 +16,7 @@ Prefer the repository's authoritative tool whenever available. `scripts/measure-
 
 **Supported function forms:**
 - `[export] [default] [async] function name(...) { }` — function declarations
-- `[export] const name = [async] (...) => { }` — arrow functions
+- `[export] const name = [async] (...) => { }` / `[export] const name = [async] arg => { }` — block-bodied arrow functions
 - `[async] methodName(...) { }` — ES6 class methods (including private `_` / `#` methods)
 
 Control statements (`if`, `for`, `while`, `switch`, `catch`) are excluded from method detection.
@@ -168,13 +168,15 @@ if (state === 'CONFIRMED') {
   return { ...result, errorCode: 'PAGE_DELETED', error: MESSAGES.DELETED };
 }
 
-// After: 1 lookup + 1 guard, no extra wrapper functions
-const DELETION_RESPONSES = {
+// After: 1 own-property lookup + 1 guard, no extra wrapper functions
+const DELETION_RESPONSES = Object.assign(Object.create(null), {
   PENDING: { errorCode: 'PAGE_DELETION_PENDING', error: MESSAGES.PENDING },
   CONFIRMED: { errorCode: 'PAGE_DELETED', error: MESSAGES.DELETED },
-};
+});
 
-const responseMeta = DELETION_RESPONSES[state];
+const responseMeta = Object.hasOwn(DELETION_RESPONSES, state)
+  ? DELETION_RESPONSES[state]
+  : undefined;
 if (responseMeta) {
   return { ...result, ...responseMeta };
 }

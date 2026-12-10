@@ -26,23 +26,27 @@ complexity-reduction/
 
 ### User-Global Installation
 
+Run from the root of your cloned `workhorse-ai-skills` repository:
+
 ```bash
 cp -r skills/complexity-reduction ~/.agents/skills/
 ```
 
 ### Project-Local Installation
 
+Run from your **target project's root directory**, replacing `<path-to-workhorse-ai-skills>` with the path to your cloned skills repository:
+
 ```bash
 mkdir -p .agents/skills
-cp -r skills/complexity-reduction .agents/skills/
+cp -r <path-to-workhorse-ai-skills>/skills/complexity-reduction .agents/skills/
 ```
 
 ## Quick Start
 
 1. Invoke the skill on a file, line-number warning, or Top-N complexity report.
-2. When no project complexity tool exists for JS/TS, run the bundled fallback script:
+2. When no project complexity tool exists for JS/TS, run the bundled fallback script from your target project's root directory (adjust the script path if installed globally under `~/.agents/skills/`):
    ```bash
-   node scripts/measure-js.js path/to/file.js --all --breakdown
+   node .agents/skills/complexity-reduction/scripts/measure-js.js path/to/file.js --all --breakdown
    ```
 3. Refactor one function at a time, running relevant tests and remeasuring after each function.
 

@@ -52,7 +52,7 @@ Before editing:
   4. Measure only those target functions, then refactor them one by one.
   - **Do NOT** scan the whole repo or write custom measurement scripts when targets are already named.
 - **Top-N functions:** Use when the user asks for a bounded queue of the most complex functions. Build the queue from the authoritative tool (or fallback ranking), sorted highest to lowest, and process one at a time.
-- **Whole-module cleanup:** Use when the user asks to clean up a high-complexity file or module. Define the boundary before editing: public exports, responsibilities, target files, and relevant tests. Splitting the scoped module is allowed; changing unrelated modules or public API contracts requires explicit approval.
+- **Whole-module cleanup:** Use when the user asks to clean up a high-complexity file or module. Define the boundary before editing: public exports, responsibilities, target files, and relevant tests. Splitting the scoped module is allowed; changing unrelated modules or public API contracts requires explicit approval. When using the fallback script `scripts/measure-js.js` without an authoritative tool, verify that all exported and module-level functions (including concise expression-bodied arrows or non-standard forms) are covered before declaring the module complete; if uncovered functions remain, report a blocker rather than closing on fallback output alone.
 
 ## Choose Measurement
 

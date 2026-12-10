@@ -25,13 +25,13 @@ const FUNCTION_MATCHERS = [
     nameIndex: 1,
   },
   {
-    // Match arrow functions assigned to const (including export)
-    regex: /^(?:export\s+)?const\s+(\w+)\s*=\s*(?:async\s*)?\(/gm,
+    // Match arrow functions assigned to const (parenthesized or single identifier param, including export)
+    regex: /^(?:export\s+)?const\s+(\w+)\s*=\s*(?:async\s+)?(?:\(|\w+\s*=>)/gm,
     nameIndex: 1,
   },
   {
-    // Match ES6 class methods (including _ and # private methods), excluding control keywords
-    regex: /^\s+(?:async\s+)?(#?\w+)\s*\([^)]*\)\s*\{/gm,
+    // Match ES6 class methods (horizontal indent only, including _ and # private methods), excluding control keywords
+    regex: /^[ \t]+(?:async[ \t]+)?(#?\w+)[ \t]*\([^)]*\)[ \t]*\{/gm,
     nameIndex: 1,
     excludedNames: CONTROL_STATEMENT_NAMES,
   },
@@ -76,8 +76,40 @@ function appendFunctionResult(content, matcher, match, results, seenOffsets) {
   }
 }
 
+function findFunctionBodyStart(content, startIdx) {
+  const arrowIdx = content.indexOf('=>', startIdx);
+  const parenStart = content.indexOf('(', startIdx);
+  const braceStart = content.indexOf('{', startIdx);
+
+  // Only treat `=>` as this declaration's arrow if it appears before any `{` or `(`
+  const isUnparenthesizedArrow =
+    arrowIdx !== -1 &&
+    (parenStart === -1 || arrowIdx < parenStart) &&
+    (braceStart === -1 || arrowIdx < braceStart);
+  if (isUnparenthesizedArrow) {
+    return content.indexOf('{', arrowIdx + 2);
+  }
+
+  // Skip the parameter list `( ... )` so destructured defaults like `({ x })` are not mistaken for the body
+  if (parenStart !== -1 && (braceStart === -1 || parenStart < braceStart)) {
+    let parenDepth = 1;
+    let idx = parenStart + 1;
+    while (parenDepth > 0 && idx < content.length) {
+      if (content[idx] === '(') {
+        parenDepth++;
+      } else if (content[idx] === ')') {
+        parenDepth--;
+      }
+      idx++;
+    }
+    return content.indexOf('{', idx);
+  }
+
+  return braceStart;
+}
+
 function extractComplexity(content, funcName, startIdx, lineNum) {
-  const bodyStart = content.indexOf('{', startIdx);
+  const bodyStart = findFunctionBodyStart(content, startIdx);
   if (bodyStart === -1) {
     return null;
   }
@@ -99,8 +131,8 @@ function extractComplexity(content, funcName, startIdx, lineNum) {
   // \bif\s*\( already matches both `if` and `else if`; avoid double counting
   const patterns = [
     { regex: /\bif\s*\(/gu, name: 'if' },
-    // Exclude ?. and ?? before matching ternary ? ... : operators
-    { regex: /\?(?![.?])[^:]*:/gu, name: 'ternary' },
+    // Exclude both `?` chars in `??` and optional chaining `?.` before matching ternary `? ... :`
+    { regex: /(?<!\?)\?(?![.?])[^:]*:/gu, name: 'ternary' },
     { regex: /\bcatch\s*\(/gu, name: 'catch' },
     { regex: /\|\|/gu, name: '||' },
     { regex: /&&/gu, name: '&&' },
