@@ -12,6 +12,7 @@ metadata:
 Reduce cyclomatic or cognitive complexity with measurement-driven, scoped refactoring. Work at the approved scope: specific findings, Top-N functions, or an entire high-complexity module. Preserve behavior and public contracts, and avoid crossing architecture boundaries unless the user approves a broader plan.
 
 **Announce at start:** "I'm using the complexity-reduction skill to reduce code complexity."
+**Output language:** Always respond in the user's language, including reports, tables, and explanations.
 
 ## When to Use
 

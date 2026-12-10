@@ -24,6 +24,7 @@ metadata:
 ```
 
 - 明確定義「何時觸發（When to Use）」與「不適用範圍（When NOT to Use）」，避免過度觸發。
+- **撰寫語言與輸出語言**：所有 `SKILL.md`（以及供 Agent 讀取的 `references/`、`templates/`）一律以**英文**撰寫，以確保指令遵循度與跨語系相容性；同時須在 `SKILL.md` 中註明回覆與產出預設**跟隨使用者語言**（Respond in the user's language）。面向人類的根目錄 `README.md` 與技能補充說明檔（`README.md` / `INSTALL.md`）不限語言。
 
 ## 公開倉庫與跨 Agent 相容原則
 
