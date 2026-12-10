@@ -20,17 +20,17 @@ const CONTROL_STATEMENT_NAMES = new Set(['if', 'for', 'while', 'switch', 'catch'
 
 const FUNCTION_MATCHERS = [
   {
-    // 支援 export / export default / async function 宣告
+    // Match function declarations (including export / export default / async)
     regex: /^(?:export\s+(?:default\s+)?)?(?:async\s+)?function\s+(\w+)/gm,
     nameIndex: 1,
   },
   {
-    // 支援 export const 箭頭函式
+    // Match arrow functions assigned to const (including export)
     regex: /^(?:export\s+)?const\s+(\w+)\s*=\s*(?:async\s*)?\(/gm,
     nameIndex: 1,
   },
   {
-    // 支援 ES6 class methods（含 _ / # 私有方法），排除控制流程關鍵字
+    // Match ES6 class methods (including _ and # private methods), excluding control keywords
     regex: /^\s+(?:async\s+)?(#?\w+)\s*\([^)]*\)\s*\{/gm,
     nameIndex: 1,
     excludedNames: CONTROL_STATEMENT_NAMES,
@@ -96,10 +96,10 @@ function extractComplexity(content, funcName, startIdx, lineNum) {
   const funcBody = content.slice(bodyStart, bodyEnd);
 
   let complexity = 1;
-  // \bif\s*\( 已同時涵蓋 if 與 else if，避免重複計分
+  // \bif\s*\( already matches both `if` and `else if`; avoid double counting
   const patterns = [
     { regex: /\bif\s*\(/gu, name: 'if' },
-    // 排除 ?. 與 ?? 後再匹配三元運算子 ? ... :，避免誤判 optional chaining 與 nullish coalescing
+    // Exclude ?. and ?? before matching ternary ? ... : operators
     { regex: /\?(?![.?])[^:]*:/gu, name: 'ternary' },
     { regex: /\bcatch\s*\(/gu, name: 'catch' },
     { regex: /\|\|/gu, name: '||' },
