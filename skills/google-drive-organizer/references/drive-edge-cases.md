@@ -9,12 +9,12 @@ Missing any of these parameters is the top cause of under-counted inventories an
 | Parameter / Field | Why It Matters |
 | --- | --- |
 | `q: "... and trashed = false"` | Prevents already-trashed items from inflating counts or appearing as duplicates. |
-| `nextPageToken` loop | Drive API/CLI default page sizes (often 100) silently truncate results unless every page is fetched. |
+| `nextPageToken` loop & `incompleteSearch` | Drive API/CLI default page sizes (often 100) silently truncate results unless every page is fetched. Also inspect `incompleteSearch` in every response: with `corpora=allDrives`, Drive may omit results and return `incompleteSearch=true` even when no `nextPageToken` remains — narrow `corpora` to `user` or a specific `drive` and re-query instead of treating results as complete. |
 | `supportsAllDrives=true` + `includeItemsFromAllDrives=true` | Required to list and mutate items inside Shared Drives (and Shared Drive folders visible in search). |
 | `corpora=drive` + `driveId=<id>` | Scopes queries strictly to one Shared Drive without mixing unrelated My Drive results. |
 | `id, name, mimeType, size, md5Checksum, sha256Checksum` | Core identity and exact binary deduplication fields (`md5Checksum`/`sha256Checksum` only exist on binary/uploaded files). |
 | `parents, webViewLink, modifiedTime` | Hierarchy tracking, direct clickable links for every report row, and recency context. |
-| `shared, owners, capabilities` | Detects permission-drift hazards (`shared`) and non-movable/non-trashable items (`canMoveItemWithinDrive`, `canRename`, `canTrash`) before planning. |
+| `shared, owners, capabilities` & `permissions.list` | Detects non-movable/non-trashable items (`canMoveItemWithinDrive`, `canRename`, `canTrash`) before planning. Note that Shared Drive items do **not** populate `shared`, `owners`, or inline `permissions`, and two `shared: true` My Drive folders can still have different collaborators — use paginated `permissions.list` (`supportsAllDrives=true`) to inspect actual effective permissions. |
 | `shortcutDetails` | Identifies `application/vnd.google-apps.shortcut` items and their `targetId` / `targetMimeType`. |
 
 **Direct link templates** (when `webViewLink` is absent):
@@ -37,10 +37,11 @@ Google Workspace native files have **no** `md5Checksum` or `sha256Checksum`. Add
 ## 3. Permissions, Shortcuts & Cross-Drive Constraints
 
 ### Permission Drift on Move
-Moving a file or folder updates its `parents`, which immediately re-evaluates inherited ACLs from the new parent:
-- **Private (`shared: false`) → Shared (`shared: true`)**: Silently grants every collaborator on the destination folder access to the moved item (and all children of a moved folder). **Always flag loudly; block moves of sensitive files.**
+Moving a file or folder updates its `parents`, which immediately re-evaluates inherited ACLs from the new parent. Never rely on `shared`, `owners`, or `capabilities` alone (Shared Drive items omit `shared`, `owners`, and inline `permissions`, and two `shared: true` folders can have completely different collaborators):
+- **Always compare effective permissions/collaborators** on source and destination (via paginated `permissions.list` with `supportsAllDrives=true`) during planning **and** re-verify destination permissions immediately before executing each move. If effective permissions cannot be verified — or changed after approval — stop the move and revise/re-confirm the plan.
+- **Private → Shared**: Silently grants every collaborator on the destination folder access to the moved item (and all children of a moved folder). **Always flag loudly; block moves of sensitive files.**
 - **Shared → Private**: Silently strips access for collaborators who only had inherited access through the old parent folder. **Always flag loudly.**
-- **Shared A → Shared B**: Collaborator sets may differ (leaking to B's members while revoking A's members). Flag whenever parent sharing scopes differ.
+- **Shared A → Shared B (differing ACLs)**: Collaborator sets may differ (exposing files to B's members while revoking A's members). Flag every effective collaborator diff.
 - **Alternative when navigation is wanted without exposing data**: Suggest keeping the private folder in place and creating a **Shortcut** inside the shared folder (shortcuts never grant access to users who lack permission on the target).
 
 ### Shortcuts (`application/vnd.google-apps.shortcut`)
@@ -78,7 +79,7 @@ Save to a user-confirmed workspace file if persistent storage is available; othe
 - **Inventory Status:** `<Complete | Partial: top + 2 levels (unaudited: ...)>` — `<N>` folders, `<M>` files (UI count reconciled: `<Yes/No>`)
 
 ## Key Folder IDs & Current Structure
-- `<Folder Name>` — `<id>` — `<link>` (shared: `<true/false>`)
+- `<Folder Name>` — `<id>` — `<link>` (effective sharing / key collaborators: `<private | collaborator summary>`)
 
 ## Completed Batches
 - **Batch 1 (`<YYYY-MM-DD>`):** `<summary of verified moves/renames/mkdirs>` (Rollback Manifest: `<path or inline ref>`)
