@@ -11,6 +11,7 @@
 | `check-api-docs-first` | Development | 強制 AI 在撰寫第三方 API / 框架整合程式碼前，先核對專案版本並查閱官方文件，避免幻覺與過時語法（不強制依賴特定 MCP，可選配 Context7）。 | [SKILL.md](./skills/check-api-docs-first/SKILL.md) · [INSTALL.md](./skills/check-api-docs-first/INSTALL.md) |
 | `complexity-reduction` | Development | 測量驅動的程式碼複雜度重構工作流（支援指定行號 / Top-N / 整模組、逐函數測試與量測、反膨脹護欄與 Blocker 回滾），附帶零依賴 JS/TS fallback 腳本。 | [SKILL.md](./skills/complexity-reduction/SKILL.md) · [README.md](./skills/complexity-reduction/README.md) |
 | `general-transport-planner` | Life & Travel | 規劃及比較點對點交通路線（含大眾運輸、駕車、渡輪、跨境），以一致口徑核實時間、費用、轉乘與來源日期。 | [SKILL.md](./skills/general-transport-planner/SKILL.md) |
+| `google-drive-organizer` | File & Media | 保守、可復原地整理 Google Drive（我的雲端硬碟或共用雲端硬碟）：完整遞迴盤點與總數對帳、跨層同名資料夾合併、校驗碼去重、權限外洩防護、分批計劃確認與逐項垃圾桶核准，永不修改檔案內容或永久刪除。 | [SKILL.md](./skills/google-drive-organizer/SKILL.md) |
 
 ## 🚀 安裝與使用
 

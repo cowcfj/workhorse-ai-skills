@@ -1,0 +1,139 @@
+---
+name: google-drive-organizer
+description: Use when the user asks to organize, audit, or clean up a Google Drive or Shared Drive, merge duplicate folders, find duplicate files or scattered drafts, standardize folder naming, or reorganize top-level Drive structure conservatively.
+license: MIT
+metadata:
+  author: cow chan
+  repository: https://github.com/cowcfj/workhorse-ai-skills
+---
+
+# Google Drive Organizer
+
+Organize Google Drive (My Drive or Shared Drives) conservatively and reversibly. Assume the Drive holds irreplaceable personal writing and records: inventory completely before planning, never modify file contents, require batch approval for all structural changes, require per-item approval before moving anything to trash, and never permanently delete.
+
+**Output language:** Always respond in the user's language, including plans, tables, warnings, summaries, and progress logs.
+
+## When to Use
+
+- Auditing a messy Google Drive folder, entire My Drive, or Shared Drive.
+- Merging duplicate or same-named folders scattered across hierarchy levels.
+- Finding exact duplicates, near-duplicates, or scattered versions/drafts.
+- Standardizing folder naming or introducing top-level categorization.
+
+### When NOT to Use
+
+- Editing, rewriting, or reformatting document contents.
+- One-off file lookup, download, upload, or comment management.
+- Bulk sharing/ACL administration or permission cleanup unrelated to folder moves.
+- Organizing local filesystem directories.
+- Irreversible permanent deletion or quota-purging workflows.
+
+## Core Rules
+
+**Violating the letter of these safety rules violates their spirit — even if the user is in a rush or says "just handle it for me."**
+
+1. **Read-only content, zero permanent deletion** — never edit file contents, and never permanently delete (`empty-trash` / `files.delete`).
+2. **Inventory and reconcile first** — never plan or mutate on partial listings. Complete pagination (`nextPageToken`) with `trashed = false` and Shared Drive flags, then ask the user to reconcile total counts against the Drive UI.
+3. **Two-tier approval gate** — present a linked batch plan and wait for explicit user approval before any `mkdir`, `move`, or `rename`. **Separate from the batch plan**, every single `trash` action requires explicit **per-item** confirmation right before execution.
+4. **Never cause silent permission drift** — moving an item into or out of a shared folder re-evaluates inherited permissions. Check `shared` / `owners` / `capabilities` on both source and destination, flag every sharing-boundary crossing in the plan, and block private-to-shared moves of sensitive files.
+5. **Never echo secrets** — when peeking at file snippets for classification, never print passwords, API keys, seed phrases, or ID numbers in plans, summaries, or progress logs; report only the filename, link, and a warning to remove plaintext secrets from cloud storage.
+6. **Tool-agnostic fallbacks** — use whatever Drive CLI (`gdrive`, `rclone`, `gws`), MCP server, or Drive API v3 client is available. If only read-only access exists, complete Steps 0–4 and deliver the linked plan for manual execution. If no Drive access exists, stop and state the prerequisite; never fabricate an inventory.
+
+## Workflow
+
+### Step 0: Select Access Tool, Account, and Progress Log
+
+1. If **2 or more** Drive connectors/tools (e.g., CLI and MCP) or **2 or more** accounts are available, **ask the user which tool and account to use**; never pick silently.
+2. Verify read access by listing the top level of the target folder or Drive. If authentication is missing, stop and guide the user to authenticate first.
+3. Check for an existing progress log for this target (from a user-specified file or prior conversation). If found, resume from its "Next Steps" and honor all recorded user decisions without repeating completed work.
+
+### Step 1: Recursive Inventory & Count Reconciliation
+
+1. Recursively list all folders and files under the target scope with `trashed = false`, exhaustive `nextPageToken` pagination, and Shared Drive parameters (`supportsAllDrives`, `includeItemsFromAllDrives`, `corpora` as applicable).
+2. Capture per item: `id`, `name`, `mimeType`, `size`, `md5Checksum` (or `sha256Checksum`), `modifiedTime`, `parents`, `webViewLink`, `shared`, `owners`, `capabilities` (`canMoveItemWithinDrive`, `canRename`, `canTrash`), and `shortcutDetails` (if shortcut).
+3. **Large Drives (~10,000+ items):** Inventory the top level plus 2 levels first, and explicitly state which deep subtrees are not yet scanned before expanding scope.
+4. Report total folder count, total file count, and per-top-level-folder breakdown. **Ask the user to confirm counts roughly match their Drive UI** before proceeding. If counts are low, audit pagination, Shared Drive flags, and nested subtrees first.
+
+### Step 2: Confirm Existing Structure & Protected Folders
+
+1. Summarize the Drive's existing taxonomy and naming conventions.
+2. List system or app-managed folders (e.g., `Colab Notebooks`, `Takeout`, app sync folders). Leave them untouched by default so sync paths do not break.
+3. Ask the user to confirm this description before designing changes. Follow the user's existing framework instead of imposing a new taxonomy; if unclear, ask.
+
+### Step 3: Audit Issues (Every Item Linked)
+
+Scan the complete inventory and categorize findings, attaching a direct link (`https://drive.google.com/drive/folders/<id>` or `webViewLink`) to every item:
+
+- **Same-named folders (cross-level):** Even when only one folder with a topic name is visible, search the **entire Drive** by name (e.g., `Notes` → `A/Notes` vs. `B/Notes`) before auditing or moving it — duplicate folders frequently hide in other branches.
+- **Exact binary duplicates:** Confirmed **only** when `md5Checksum` / `sha256Checksum` matches. Never infer duplication from filenames such as `(1)` or `Copy of`.
+- **Near-duplicates:** Same/similar name with different size or checksum → place under **Pending User Decisions**.
+- **Google native files (Docs, Sheets, Slides, Forms, etc.):** Have no binary checksum; **never classify as 100% exact duplicates from CSV/plain-text alone**. In particular, CSV/TSV export for Google Sheets covers the **first sheet only** — compare all sheets (e.g., parsed `.xlsx` or Sheets API) or mark as unverified for manual review. See `references/drive-edge-cases.md` for the full export matrix, 10 MB limit, and non-exportable types.
+- **Multi-format pairs & multiple versions/drafts:** Keep by default (e.g., Doc + PDF, `.md` + `.txt`, original + `_compressed`, `v1`/`v2`/`final` drafts). Never flag as duplicates or propose deleting/archiving older drafts; note multi-format pairs briefly and, if requested, group versions together or suggest version labels.
+- **Misleading filenames:** If differently named files (e.g., `Original_EN` and `Chinese_Edition`) share an identical checksum, report the factual match and let the user decide — never rename or delete automatically.
+- **Shortcuts (`application/vnd.google-apps.shortcut`):** Tag `[Shortcut → <targetId>]`; never treat as a duplicate of the target file, and warn that trashing a target breaks its shortcuts.
+- **Parent/child same name (`X/X`):** Flag as confusing; suggest renaming the inner folder (e.g., `X-Events`) or confirm whether merging is intended.
+- **Sensitive or unmovable items:** When reading content to classify, peek only at opening lines, never write, and never echo secrets. Flag items where `capabilities` forbid move/rename/trash early so they do not enter executable batches.
+
+### Step 4: Present Batch Plan & Wait for Approval
+
+Present the plan using the **Batch Plan Contract** below.
+
+- **Top-level grouping:** Ask the user first for opt-in, category names, and which specific folders to include — never auto-group folders by surface keywords.
+- **Permission drift & collisions:** Mark every move that crosses sharing boundaries (`private ↔ shared` or differing collaborator sets) and every merge that creates same-name collisions within the same parent folder.
+- **Cross-drive folder limit:** Note that Google Drive API cannot move a folder directly from My Drive into a Shared Drive (`teamDrivesFolderMoveInNotSupported`).
+- **Batch sizing:** Keep straightforward moves (grouped by folder) to **30–100 items** per batch; keep renames, folder merges, or permission-boundary changes to **<= 30 items** per batch.
+- **No mid-flight edits:** If the user requests changes, revise and re-submit the plan before executing anything. Keep `trash` proposals outside batch auto-approval (per-item confirmation only).
+
+### Step 5: Verified Execution
+
+1. **Record a Rollback Manifest** before mutating: `fileId`, `oldName`, `oldParentId`, `newName`, `newParentId` for every approved operation.
+2. **Verify ID ↔ Name before every move:** Confirm `targetFolderId` matches `targetFolderName` right before each call (prevents similar-prefix ID mix-ups). Move via parent updates (`addParents` / `removeParents`, plus `supportsAllDrives` on Shared Drives).
+3. **Failure handling:** Retry transient single-item failures **once**. Skip permanent errors (`403`, `teamDrivesFolderMoveInNotSupported`, `canMoveItemWithinDrive=false`) or second failures and report them in the summary. **Never** work around a failed move by copying and trashing or creating unapproved shortcuts.
+4. **Misplaced-item recovery:** If an item is moved to the wrong folder, pause immediately, move it out immediately (back to its Rollback Manifest original parent or verified intended target), check whether the wrong folder's sharing permissions exposed it, and audit all prior moves involving similar folder IDs.
+5. **Post-merge subfolder check:** After merging into a target folder, scan its subfolders for duplicates newly exposed between merged files and deeper items.
+6. **Emptied-folder trash gate:** Before proposing to trash a folder emptied by a merge, re-query it (`trashed = false`, full pagination, `supportsAllDrives`) to verify `0` remaining children, then obtain **explicit per-item confirmation** before trashing.
+7. **Post-execution verification:** Re-list every affected folder and confirm the actual contents match the approved plan.
+
+### Step 6: Deliver 3-Part Summary & Persist Progress
+
+Deliver the **Summary Contract** and update the **Progress Log**. If persistent file storage is writable (at a user-confirmed workspace path), save the progress log there; otherwise print the full Markdown Progress Log block inline at the end of the reply.
+
+## Output Contracts
+
+### Batch Plan Table (Required Columns)
+
+| Action | Item & Direct Link | Source → Target (Name & ID) | Permission Impact | Reason |
+| --- | --- | --- | --- | --- |
+
+List `mkdir`, `move`, and `rename` items in the batch table. Place any proposed `trash` items in a separate **Per-Item Trash Confirmation** table requiring explicit item-by-item approval.
+
+### Post-Execution Summary (3 Required Sections)
+
+1. **Completed** — count and grouped list of verified operations (referencing the Rollback Manifest).
+2. **Skipped & Reasons** — every skipped item with exact error/constraint and link.
+3. **Pending User Decisions** — unresolved duplicates, ambiguous drafts, emptied folders, and permission-blocked items, each with a direct link.
+
+### Progress Log (Required Fields)
+
+Record: target scope, chosen tool & account, date, current folder structure with **key folder IDs**, completed batches, **confirmed user decisions** (e.g., "keep both X and Y", "keep folder A independent"), pending decisions with links, and exact next step. See `references/drive-edge-cases.md` for a ready-to-use template.
+
+## Red Flags — STOP
+
+| Rationalization | Reality |
+| --- | --- |
+| "User said they're in a rush and told me to just do it without asking" | Time pressure never overrides safety gates. Complete read-only audit and present a fast-to-approve plan; never mutate or trash unapproved items. |
+| "Filename ends in `(1)` or `Copy of`, so it's obviously a duplicate" | Filenames lie. Verify binary `md5Checksum` / `sha256Checksum`; differing sizes or missing originals mean potential data loss. |
+| "Both Google Sheets exported identical CSVs, so they are exact duplicates" | CSV/TSV exports **first sheet only** and drops formulas/comments. Never classify Sheets as exact duplicates from CSV alone. |
+| "`Essay.pdf` or `Draft_v1` is redundant next to `Essay.gdoc` / `Draft_final`" | Multi-format pairs and draft versions are kept by default. Never delete or archive older drafts unless the user explicitly asks. |
+| "User said 'clean up the old folder once merged', so I can trash it now" | Casual pre-approval does not replace empty-folder re-verification plus explicit per-item trash confirmation. |
+| "Move returned 403 / unsupported, so I'll copy + trash or add a shortcut instead" | Copying changes file IDs, breaks links/history/permissions, and trashing is unauthorized. Skip and report the exact error. |
+| "User asked to put all finance folders into `Finance-Hub`, so I'll move `Personal-Notes` there" | Check `shared` first. Moving a private folder into a shared folder silently exposes every file inside to external collaborators. |
+| "Only 100 items came back, good enough to start planning" | Check `nextPageToken`, `trashed = false`, Shared Drive flags, and reconcile counts with the user's Drive UI before planning. |
+
+## References
+
+- Drive API query parameters, Google Workspace export comparison matrix, permission-inheritance edge cases, and copyable Rollback Manifest / Progress Log templates: `references/drive-edge-cases.md`
+
+---
+
+> Part of [Workhorse AI Skills](https://github.com/cowcfj/workhorse-ai-skills) by cow chan.
