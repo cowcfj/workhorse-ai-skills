@@ -19,10 +19,14 @@ description: <清楚說明技能用途與觸發時機；建議使用英文以提
 license: MIT
 metadata:
   author: cow chan
+  version: "1.0.0"
+  category: <development | file-media | life-travel | ...>
   repository: https://github.com/cowcfj/workhorse-ai-skills
 ---
 ```
 
+- **版本追蹤（`metadata.version`）**：新技能一律從 `"1.0.0"` 開始，採 SemVer 格式（字串）；修正錯字／微調說明升 patch、新增功能或相容擴充升 minor、破壞性變更或調整觸發邊界升 major。重大變更建議同步建立 GitHub Release / Tag 標記重點。
+- **分類欄位（`metadata.category`）**：統一放在 `metadata` 內（小寫 `kebab-case` 字串），供目錄索引與人類辨識使用，避免新增非標準的頂層 `category` / `tags` 欄位以維持跨工具相容性。
 - 明確定義「何時觸發（When to Use）」與「不適用範圍（When NOT to Use）」，避免過度觸發。
 - **撰寫語言與輸出語言**：所有 `SKILL.md`（以及供 Agent 讀取的 `references/`、`templates/`）一律以**英文**撰寫，以確保指令遵循度與跨語系相容性；同時須在 `SKILL.md` 中註明回覆與產出預設**跟隨使用者語言**（Respond in the user's language）。面向人類的根目錄 `README.md` 與技能補充說明檔（`README.md` / `INSTALL.md`）不限語言。
 

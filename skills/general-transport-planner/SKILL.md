@@ -4,6 +4,8 @@ description: "Plan and compare point-to-point transport routes across public tra
 license: MIT
 metadata:
   author: cow chan
+  version: "1.0.0"
+  category: life-travel
   repository: https://github.com/cowcfj/workhorse-ai-skills
 ---
 

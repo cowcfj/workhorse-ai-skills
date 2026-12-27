@@ -4,6 +4,8 @@ description: Use when the user asks to organize, audit, or clean up a Google Dri
 license: MIT
 metadata:
   author: cow chan
+  version: "1.0.0"
+  category: file-media
   repository: https://github.com/cowcfj/workhorse-ai-skills
 ---
 

@@ -4,6 +4,8 @@ description: Use when a repository has CodeScene, SonarQube, SonarLint, ESLint c
 license: MIT
 metadata:
   author: cow chan
+  version: "1.0.0"
+  category: development
   repository: https://github.com/cowcfj/workhorse-ai-skills
 ---
 

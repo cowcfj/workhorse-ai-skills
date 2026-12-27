@@ -35,6 +35,21 @@ cp -r workhorse-ai-skills/skills/<skill-name> ~/.agents/skills/
 
 將需要的技能資料夾複製到專案內的 `.agents/skills/`（或該 Agent 支援的專案技能目錄）即可僅在單一專案生效。
 
+### 更新已安裝的技能
+
+若透過 `npx skills` 安裝，預設不會自動推播更新，可隨時手動檢查與更新：
+
+```bash
+# 檢查是否有遠端更新
+npx skills check
+
+# 更新全部已安裝技能（或指定單一技能）
+npx skills update
+npx skills update <skill-name>
+```
+
+若為手動複製安裝，請在 clone 下來的倉庫執行 `git pull`，再重新複製對應的技能資料夾覆蓋本機目錄。
+
 ## 📐 收錄原則
 
 - **扁平目錄結構**：所有技能統一放在 `skills/<skill-name>/SKILL.md`，確保與各類 skill 安裝工具相容。

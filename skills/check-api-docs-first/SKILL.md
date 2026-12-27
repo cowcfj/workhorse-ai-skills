@@ -4,6 +4,8 @@ description: Check up-to-date official documentation and project-pinned versions
 license: MIT
 metadata:
   author: cow chan
+  version: "1.0.0"
+  category: development
   repository: https://github.com/cowcfj/workhorse-ai-skills
 ---
 
