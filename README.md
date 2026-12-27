@@ -2,7 +2,7 @@
 
 > Practical, general-purpose AI Agent skills by **cow chan** — covering software engineering, file & media organization, and everyday automation workflows.
 
-一組自製、實戰導向的通用 AI Agent 技能庫，相容 Antigravity、Claude Code、Cursor、Cline 等支援 `SKILL.md` 規範的現代 AI Agent。
+一組自製、實戰導向的通用 AI Agent 技能庫，相容 Antigravity、Claude Code、Codex 和 Muse AI 等支援 `SKILL.md` 規範的現代 AI Agent。
 
 ## 📦 Skills 目錄
 
