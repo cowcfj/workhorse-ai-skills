@@ -1,0 +1,7 @@
+interface:
+  display_name: "CI Readiness"
+  short_description: "Audit CI completeness, PR merge gates, and release workflows; plan new setups or optimize cost"
+  default_prompt: "Use $ci-readiness in read-only mode to inspect this repo and list evidence, gaps, and minimal improvements by risk."
+
+policy:
+  allow_implicit_invocation: false
