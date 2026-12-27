@@ -1,0 +1,140 @@
+name: Validate Skills
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate SKILL.md frontmatter and relative links
+        run: |
+          python3 - <<'PY'
+          import re
+          import sys
+          from pathlib import Path
+
+          KEBAB_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+          SEMVER_RE = re.compile(r"^\d+\.\d+\.\d+$")
+          LINK_RE = re.compile(r"\[[^\]]+\]\(([^)#\s]+)(?:#[^)\s]*)?\)")
+
+          def parse_frontmatter(text: str):
+              lines = text.splitlines()
+              if not lines or lines[0].strip() != "---":
+                  return None, "missing opening '---' frontmatter fence"
+              end_idx = None
+              for idx in range(1, len(lines)):
+                  if lines[idx].strip() == "---":
+                      end_idx = idx
+                      break
+              if end_idx is None:
+                  return None, "missing closing '---' frontmatter fence"
+
+              data = {}
+              metadata = {}
+              in_metadata = False
+
+              for raw in lines[1:end_idx]:
+                  if not raw.strip() or raw.lstrip().startswith("#"):
+                      continue
+                  if raw.startswith("  ") and in_metadata:
+                      if ":" not in raw:
+                          return None, f"invalid metadata line: {raw!r}"
+                      key, val = raw.strip().split(":", 1)
+                      metadata[key.strip()] = val.strip().strip('"').strip("'")
+                      continue
+                  in_metadata = False
+                  if ":" not in raw:
+                      return None, f"invalid frontmatter line: {raw!r}"
+                  key, val = raw.split(":", 1)
+                  key = key.strip()
+                  val = val.strip()
+                  if key == "metadata" and val == "":
+                      in_metadata = True
+                  else:
+                      data[key] = val.strip('"').strip("'")
+
+              data["metadata"] = metadata
+              return data, None
+
+          errors = []
+          skills_dir = Path("skills")
+          if not skills_dir.is_dir():
+              sys.exit("skills/ directory not found")
+
+          skill_dirs = sorted(p for p in skills_dir.iterdir() if p.is_dir())
+          if not skill_dirs:
+              sys.exit("no skill directories found under skills/")
+
+          for skill_dir in skill_dirs:
+              slug = skill_dir.name
+              if not KEBAB_RE.match(slug):
+                  errors.append(f"{slug}: directory name must be lowercase kebab-case")
+
+              skill_md = skill_dir / "SKILL.md"
+              if not skill_md.is_file():
+                  errors.append(f"{slug}: missing SKILL.md")
+                  continue
+
+              content = skill_md.read_text(encoding="utf-8")
+              fm, err = parse_frontmatter(content)
+              if err:
+                  errors.append(f"{skill_md}: {err}")
+                  continue
+
+              if fm.get("name") != slug:
+                  errors.append(f"{skill_md}: name {fm.get('name')!r} does not match directory {slug!r}")
+              for field in ("description", "license"):
+                  if not fm.get(field):
+                      errors.append(f"{skill_md}: missing required field '{field}'")
+
+              meta = fm.get("metadata", {})
+              for field in ("author", "version", "category", "repository"):
+                  if not meta.get(field):
+                      errors.append(f"{skill_md}: missing required field 'metadata.{field}'")
+
+              version = meta.get("version", "")
+              if version and not SEMVER_RE.match(version):
+                  errors.append(f"{skill_md}: metadata.version {version!r} must be SemVer (e.g. '1.0.0')")
+
+              category = meta.get("category", "")
+              if category and not KEBAB_RE.match(category):
+                  errors.append(f"{skill_md}: metadata.category {category!r} must be lowercase kebab-case")
+
+              for target in LINK_RE.findall(content):
+                  if target.startswith(("http://", "https://", "mailto:", "file://")):
+                      continue
+                  resolved = (skill_dir / target).resolve()
+                  if not resolved.exists():
+                      errors.append(f"{skill_md}: broken relative link '{target}'")
+
+          if errors:
+              print("Skill validation failed:", file=sys.stderr)
+              for error in errors:
+                  print(f"  - {error}", file=sys.stderr)
+              sys.exit(1)
+
+          print(f"Validated {len(skill_dirs)} skills successfully.")
+          PY
+
+      - name: Check JS scripts syntax
+        run: |
+          found=0
+          for script in skills/*/scripts/*.js; do
+            [ -f "$script" ] || continue
+            found=1
+            echo "Checking $script"
+            node --check "$script"
+          done
+          if [ "$found" -eq 0 ]; then
+            echo "No JS scripts found under skills/*/scripts/."
+          fi
